@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hostel Accounts</title>
+<meta name="description" content="Debit and credit entries for hostel students" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #2563eb;
+  --primary-soft: #dbeafe;
+  --credit: #16a34a;
+  --debit: #dc2626;
+  --shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+html.dark {
+  --bg: #0b1220;
+  --card: #141c2e;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --border: #1f2a44;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a5f;
+  --credit: #4ade80;
+  --debit: #f87171;
+  --shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header h1 { font-size: 18px; margin: 0; }
+header .actions { display: flex; gap: 8px; }
+button.icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: none;
+  border-radius: 10px;
+  width: 38px; height: 38px;
+  font-size: 18px;
+  cursor: pointer;
+}
+main { padding: 16px; max-width: 600px; margin: 0 auto; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.row .left { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.name { font-weight: 600; }
+.sub { font-size: 13px; color: var(--muted); }
+.balance { font-weight: 700; font-size: 16px; }
+.balance.credit { color: var(--credit); }
+.balance.debit { color: var(--debit); }
+.balance.zero { color: var(--muted); }
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+button.primary {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+button.secondary {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.danger { color: var(--debit); background: transparent; border: none; cursor: pointer; font-size: 18px; }
+.fab {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  font-size: 28px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  cursor: pointer;
+  z-index: 20;
+}
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 30;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--card);
+  width: 100%;
+  max-width: 600px;
+  border-radius: 16px 16px 0 0;
+  padding: 18px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal h2 { margin: 0 0 12px; font-size: 18px; }
+.toggle-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.toggle-row button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.toggle-row button.active.credit { background: var(--credit); color: #fff; border-color: var(--credit); }
+.toggle-row button.active.debit { background: var(--debit); color: #fff; border-color: var(--debit); }
+.empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.entry:last-child { border-bottom: none; }
+.entry .meta { font-size: 13px; color: var(--muted); }
+.entry .amt { font-weight: 700; }
+.entry .amt.credit { color: var(--credit); }
+.entry .amt.debit { color: var(--debit); }
+.back { background: none; border: none; color: var(--primary); font-size: 16px; cursor: pointer; padding: 0; margin-bottom: 12px; }
+.search { margin-bottom: 12px; }
+.total-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px;
+  background: var(--primary-soft);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Hostel Accounts</h1>
+  <div class="actions">
+    <button class="icon" id="themeBtn" aria-label="Toggle dark mode">🌙</button>
+  </div>
+</header>
+<main id="app"></main>
+<button class="fab" id="fab" aria-label="Add">+</button>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const STORAGE_KEY = "hostel_accounts_v1";
+let state = loadState();
+let view = { screen: "list", studentId: null };
+let entryType = "credit";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { students: [], dark: false };
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// Theme
+function applyTheme() {
+  document.documentElement.classList.toggle("dark", !!state.dark);
+  document.getElementById("themeBtn").textContent = state.dark ? "☀️" : "🌙";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  meta.setAttribute("content", state.dark ? "#0b1220" : "#0f172a");
+}
+document.getElementById("themeBtn").addEventListener("click", () => {
+  state.dark = !state.dark;
+  saveState();
+  applyTheme();
+});
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function fmt(n) { return (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function balanceOf(s) {
+  return s.entries.reduce((acc, e) => acc + (e.type === "credit" ? e.amount : -e.amount), 0);
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const fab = document.getElementById("fab");
+  fab.style.display = "block";
+  if (view.screen === "list") {
+    renderList(app);
+  } else if (view.screen === "student") {
+    renderStudent(app);
+  }
+}
+
+function renderList(app) {
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const students = state.students.filter(s => !q || s.name.toLowerCase().includes(q));
+  let html = "";
+  html += `<div class="search"><input id="searchInput" placeholder="Search students..." value="${escapeHtml(q)}" /></div>`;
+  const total = state.students.reduce((a,s)=>a+balanceOf(s),0);
+  html += `<div class="total-bar"><span>Total balance (all students)</span><span>${fmt(total)}</span></div>`;
+  if (students.length === 0) {
+    html += `<div class="empty">${state.students.length === 0 ? "No students yet. Tap + to add." : "No matches."}</div>`;
+  } else {
+    students.forEach(s => {
+      const b = balanceOf(s);
+      const cls = b > 0 ? "credit" : b < 0 ? "debit" : "zero";
+      html += `<div class="card" data-id="${s.id}">
+        <div class="row">
+          <div class="left">
+            <div class="avatar">${escapeHtml(s.name.charAt(0).toUpperCase())}</div>
+            <div>
+              <div class="name">${escapeHtml(s.name)}</div>
+              <div class="sub">${s.entries.length} entr${s.entries.length===1?"y":"ies"}</div>
+            </div>
+          </div>
+          <div class="balance ${cls}">${fmt(b)}</div>
+        </div>
+      </div>`;
+    });
+  }
+  app.innerHTML = html;
+  document.getElementById("searchInput").addEventListener("input", render);
+  app.querySelectorAll(".card[data-id]").forEach(c => {
+    c.addEventListener("click", () => { view.studentId = c.dataset.id; view.screen = "student"; render(); });
+  });
+}
+
+function renderStudent(app) {
+  const s = state.students.find(x => x.id === view.studentId);
+  if (!s) { view.screen = "list"; render(); return; }
+  const b = balanceOf(s);
+  const cls = b > 0 ? "credit" : b < 0 ? "debit" : "zero";
+  let html = `<button class="back" id="backBtn">← Back</button>`;
+  html += `<div class="card"><div class="row"><div><div class="name" style="font-size:20px">${escapeHtml(s.name)}</div><div class="sub">Balance</div></div><div class="balance ${cls}" style="font-size:22px">${fmt(b)}</div></div></div>`;
+  if (s.entries.length === 0) {
+    html += `<div class="empty">No entries yet.</div>`;
+  } else {
+    const sorted = [...s.entries].sort((a,b)=>b.date.localeCompare(a.date));
+    html += `<div class="card">`;
+    sorted.forEach(e => {
+      html += `<div class="entry">
+        <div>
+          <div>${escapeHtml(e.reason || (e.type==="credit"?"Credit":"Debit"))}</div>
+          <div class="meta">${e.date} · ${e.type === "credit" ? "Credit" : "Debit"}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="amt ${e.type}">${e.type==="credit"?"+":"-"}${fmt(e.amount)}</div>
+          <button class="danger" data-del="${e.id}" aria-label="delete">🗑</button>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  app.innerHTML = html;
+  document.getElementById("backBtn").addEventListener("click", () => { view.screen = "list"; view.studentId = null; render(); });
+  app.querySelectorAll("[data-del]").forEach(b => {
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.del;
+      s.entries = s.entries.filter(e => e.id !== id);
+      saveState(); render();
+    });
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+// FAB
+document.getElementById("fab").addEventListener("click", () => {
+  if (view.screen === "list") openAddStudent();
+  else openAddEntry();
+});
+
+function openModal(html) {
+  document.getElementById("modal").innerHTML = html;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "modalBackdrop") closeModal();
+});
+
+function openAddStudent() {
+  openModal(`
+    <h2>Add Student</h2>
+    <input id="sName" placeholder="Student name" />
+    <button class="primary" id="saveStudent">Save</button>
+  `);
+  document.getElementById("saveStudent").addEventListener("click", () => {
+    const name = document.getElementById("sName").value.trim();
+    if (!name) return;
+    state.students.push({ id: uid(), name, entries: [] });
+    saveState();
+    closeModal();
+    render();
+  });
+}
+
+function openAddEntry() {
+  const s = state.students.find(x => x.id === view.studentId);
+  if (!s) return;
+  entryType = "credit";
+  openModal(`
+    <h2>Add Entry for ${escapeHtml(s.name)}</h2>
+    <div class="toggle-row">
+      <button id="btnCredit" class="active credit">Credit (+)</button>
+      <button id="btnDebit">Debit (-)</button>
+    </div>
+    <input id="eAmount" type="number" inputmode="decimal" placeholder="Amount" />
+    <input id="eReason" placeholder="Reason (optional)" />
+    <input id="eDate" type="date" />
+    <button class="primary" id="saveEntry">Save</button>
+  `);
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById("eDate").value = today;
+  document.getElementById("btnCredit").addEventListener("click", () => { entryType = "credit"; document.getElementById("btnCredit").className = "active credit"; document.getElementById("btnDebit").className = ""; });
+  document.getElementById("btnDebit").addEventListener("click", () => { entryType = "debit"; document.getElementById("btnDebit").className = "active debit"; document.getElementById("btnCredit").className = ""; });
+  document.getElementById("saveEntry").addEventListener("click", () => {
+    const amt = parseFloat(document.getElementById("eAmount").value);
+    if (!amt || amt <= 0) return;
+    const reason = document.getElementById("eReason").value.trim();
+    const date = document.getElementById("eDate").value || today;
+    s.entries.push({ id: uid(), type: entryType, amount: amt, reason, date });
+    saveState();
+    closeModal();
+    render();
+  });
+}
+
+// Service worker registration
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+
+applyTheme();
+render();
+</script>
+</body>
+</html>
